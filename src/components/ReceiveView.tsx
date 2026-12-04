@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { Show, createSignal } from "solid-js";
 import { CameraScanner } from "./CameraScanner";
+import { ImageImport } from "./ImageImport";
 import { ReceivedPayload } from "./ReceivedPayload";
 
 export function ReceiveView(): JSX.Element {
@@ -18,7 +19,14 @@ export function ReceiveView(): JSX.Element {
 
       <Show
         when={text()}
-        fallback={<CameraScanner onDecoded={(value) => setText(value)} />}
+        fallback={
+          <div class="receive-sources">
+            <CameraScanner onDecoded={(value) => setText(value)} />
+            <div class="panel">
+              <ImageImport onDecoded={(value) => setText(value)} />
+            </div>
+          </div>
+        }
       >
         {(value) => (
           <ReceivedPayload text={value()} onScanAgain={() => setText(null)} />
