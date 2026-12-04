@@ -12,7 +12,7 @@
 - `bun run check`: pass (lint, typecheck, 52 tests, build).
 - `bunx commitlint` on the latest commit message: pass.
 - YAML parse of `.github/workflows/deploy.yml`, `.github/dependabot.yml`, `.releaserc`: pass (Bun YAML).
-- `bunx semantic-release --dry-run`: **blocked**. semantic-release 26 needs Node `>=26.13`. Local Node is `v24.19.0`. CI release job now uses `actions/setup-node` v7.2.0 with Node 26. Confirm the dry run there.
+- `bunx semantic-release --dry-run`: **pass on Node 26.14.0** with `--repository-url file://…` and a temp config without the GitHub/changelog plugins (they need a GitHub token and remote). Analysis: `v0.1.0` found, next version on `dev` is `0.2.0-dev.1`. Full plugin chain not run here; needs a real remote and `GITHUB_TOKEN`.
 - `trivy config`: timed out (likely DB download). Not verified.
 - `docker build`: no Docker on this machine. Not verified.
 
@@ -45,7 +45,7 @@
 
 ## Next steps
 
-1. Run `bunx semantic-release --dry-run` on Node 26.13+ (CI or local with Node 26).
+1. Run the full semantic-release chain in CI (needs remote and `GITHUB_TOKEN`).
 2. Build the Docker image in CI, check Trivy result, and confirm the nginx CSP and `Cache-Control` headers with `curl -I`.
 3. Open the built site in a browser: check the service worker installs, the app works offline (DevTools Offline), camera flows, CSP has no violations.
 4. Check layout at 375, 768, 1280 px in portrait and landscape.
