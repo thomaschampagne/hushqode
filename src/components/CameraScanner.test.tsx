@@ -15,6 +15,17 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function until(condition: () => boolean, timeoutMs = 1000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > deadline) {
+      throw new Error("Timed out waiting for the camera state.");
+    }
+    await wait(5);
+    flush();
+  }
+}
+
 type Harness = {
   root: HTMLDivElement;
   dispose: () => void;
@@ -88,7 +99,7 @@ describe("CameraScanner", () => {
       (button) => button.textContent?.trim() === "Start camera",
     );
     start?.click();
-    await wait(0);
+    await until(() => harness.root.textContent?.includes("Scanning") ?? false);
     flush();
 
     expect(harness.started).toHaveLength(1);
@@ -114,7 +125,7 @@ describe("CameraScanner", () => {
       (button) => button.textContent?.trim() === "Start camera",
     );
     start?.click();
-    await wait(0);
+    await until(() => harness.root.textContent?.includes("Camera permission") ?? false);
     flush();
 
     expect(harness.root.textContent).toContain("Camera permission was denied");
@@ -131,7 +142,7 @@ describe("CameraScanner", () => {
       (button) => button.textContent?.trim() === "Start camera",
     );
     start?.click();
-    await wait(10);
+    await until(() => harness.decoded.length > 0);
     flush();
 
     expect(harness.decoded).toEqual(["HQ1P.c2VjcmV0"]);
