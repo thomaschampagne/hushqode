@@ -19,7 +19,9 @@ async function until(condition: () => boolean, timeoutMs = 1000): Promise<void> 
   const deadline = Date.now() + timeoutMs;
   while (!condition()) {
     if (Date.now() > deadline) {
-      throw new Error("Timed out waiting for the camera state.");
+      throw new Error(
+        `Timed out waiting for the camera state. Page: ${document.body.textContent?.slice(0, 200) ?? ""}`,
+      );
     }
     await wait(5);
     flush();

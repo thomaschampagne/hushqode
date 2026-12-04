@@ -99,7 +99,13 @@ export function CameraScanner(props: CameraScannerProps): JSX.Element {
       schedule();
       return;
     }
-    const image = captureFrame(videoEl, width, height);
+    const image = (() => {
+      try {
+        return captureFrame(videoEl, width, height);
+      } catch {
+        return null;
+      }
+    })();
     if (!image) {
       schedule();
       return;
