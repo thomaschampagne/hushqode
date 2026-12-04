@@ -5,8 +5,9 @@ import { GeneratorView } from "./GeneratorView";
 
 const paints: Array<{ x: number; y: number; width: number; height: number }> = [];
 
-const originalGetContext = HTMLCanvasElement.prototype.getContext.bind(
+const originalGetContextDescriptor = Object.getOwnPropertyDescriptor(
   HTMLCanvasElement.prototype,
+  "getContext",
 );
 
 beforeEach(() => {
@@ -22,7 +23,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  HTMLCanvasElement.prototype.getContext = originalGetContext;
+  if (originalGetContextDescriptor) {
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", originalGetContextDescriptor);
+  }
 });
 
 function mount(): { root: HTMLDivElement; dispose: () => void } {

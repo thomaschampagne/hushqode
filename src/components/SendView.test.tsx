@@ -3,8 +3,9 @@ import { flush } from "solid-js";
 import { render } from "@solidjs/web";
 import { SendView } from "./SendView";
 
-const originalGetContext = HTMLCanvasElement.prototype.getContext.bind(
+const originalGetContextDescriptor = Object.getOwnPropertyDescriptor(
   HTMLCanvasElement.prototype,
+  "getContext",
 );
 
 beforeEach(() => {
@@ -17,7 +18,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  HTMLCanvasElement.prototype.getContext = originalGetContext;
+  if (originalGetContextDescriptor) {
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", originalGetContextDescriptor);
+  }
 });
 
 function mount(): { root: HTMLDivElement; dispose: () => void } {
