@@ -5,10 +5,12 @@ export const ENCRYPTED_PREFIX = "HQ1E.";
 export const AAD = "HQ1E";
 export const SALT_BYTES = 16;
 export const IV_BYTES = 12;
+export const EXPIRY_BYTES = 8;
 export const TAG_BYTES = 16;
 export const MAX_SECRET_BYTES = 512;
 export const MIN_PASSPHRASE_CHARS = 8;
 export const MAX_PAYLOAD_CHARS = 4096;
+export const ENCRYPTED_HEADER_BYTES = SALT_BYTES + IV_BYTES + EXPIRY_BYTES;
 
 export class PayloadError extends Error {
   constructor(message: string) {
@@ -19,7 +21,13 @@ export class PayloadError extends Error {
 
 export type ParsedPayload =
   | { kind: "plain"; secret: string }
-  | { kind: "encrypted"; salt: Uint8Array; iv: Uint8Array; ciphertext: Uint8Array };
+  | {
+      kind: "encrypted";
+      salt: Uint8Array;
+      iv: Uint8Array;
+      expiresAt: number;
+      ciphertext: Uint8Array;
+    };
 
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -63,14 +71,17 @@ export function parseTransferPayload(text: string): ParsedPayload {
 
   if (text.startsWith(ENCRYPTED_PREFIX)) {
     const bytes = decodePart(text.slice(ENCRYPTED_PREFIX.length));
-    if (bytes.byteLength < SALT_BYTES + IV_BYTES + TAG_BYTES) {
+    if (bytes.byteLength < ENCRYPTED_HEADER_BYTES + TAG_BYTES) {
       throw new PayloadError("Not a valid Hushqode payload.");
     }
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const expiresAt = Number(view.getBigUint64(SALT_BYTES + IV_BYTES));
     return {
       kind: "encrypted",
       salt: bytes.slice(0, SALT_BYTES),
       iv: bytes.slice(SALT_BYTES, SALT_BYTES + IV_BYTES),
-      ciphertext: bytes.slice(SALT_BYTES + IV_BYTES),
+      expiresAt,
+      ciphertext: bytes.slice(ENCRYPTED_HEADER_BYTES),
     };
   }
 

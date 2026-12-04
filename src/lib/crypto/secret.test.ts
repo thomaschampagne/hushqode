@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { PayloadError } from "./payload";
+import { base64UrlDecode, base64UrlEncode } from "../format";
+import { PayloadError, parseTransferPayload } from "./payload";
 import { decryptSecret, encryptSecret } from "./secret";
 
 describe("encrypted transfer payloads", () => {
@@ -47,5 +48,40 @@ describe("encrypted transfer payloads", () => {
     );
     expect(shortPassphrase).toBeInstanceOf(PayloadError);
     expect(plainPayload).toBeInstanceOf(PayloadError);
+  });
+
+  test("reads back the expiry stored in the payload", async () => {
+    const payload = await encryptSecret("secret", "passphrase", 1_900_000_000);
+    const parsed = parseTransferPayload(payload);
+    expect(parsed.kind === "encrypted" && parsed.expiresAt).toBe(1_900_000_000);
+  });
+
+  test("decrypts before the expiry and refuses after it", async () => {
+    const expiresAt = 1_900_000_000;
+    const payload = await encryptSecret("secret", "passphrase", expiresAt);
+    expect(await decryptSecret(payload, "passphrase", (expiresAt - 1) * 1000)).toBe("secret");
+
+    const expired = await decryptSecret(payload, "passphrase", (expiresAt + 1) * 1000).catch(
+      (error: unknown) => error,
+    );
+    expect(expired).toBeInstanceOf(PayloadError);
+    expect((expired as Error).message).toContain("expired");
+  });
+
+  test("never expires when no expiry is set", async () => {
+    const payload = await encryptSecret("secret", "passphrase");
+    expect(await decryptSecret(payload, "passphrase", Number.MAX_SAFE_INTEGER)).toBe("secret");
+  });
+
+  test("binds the expiry into authentication so it cannot be extended", async () => {
+    const payload = await encryptSecret("secret", "passphrase", 1_900_000_000);
+    const bytes = base64UrlDecode(payload.slice("HQ1E.".length));
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    view.setBigUint64(16 + 12, BigInt(4_000_000_000));
+    const edited = `HQ1E.${base64UrlEncode(bytes)}`;
+
+    const failure = await decryptSecret(edited, "passphrase", 0).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(PayloadError);
+    expect((failure as Error).message).toContain("Unable to decrypt");
   });
 });

@@ -38,7 +38,7 @@ describe("transfer payloads", () => {
   });
 
   test("parses encrypted envelopes without decrypting", () => {
-    const bytes = new Uint8Array(16 + 12 + 16);
+    const bytes = new Uint8Array(16 + 12 + 8 + 16);
     const encoded = btoa(String.fromCharCode(...bytes))
       .replaceAll("+", "-")
       .replaceAll("/", "_")
@@ -48,6 +48,7 @@ describe("transfer payloads", () => {
     if (parsed.kind === "encrypted") {
       expect(parsed.salt.byteLength).toBe(16);
       expect(parsed.iv.byteLength).toBe(12);
+      expect(parsed.expiresAt).toBe(0);
       expect(parsed.ciphertext.byteLength).toBe(16);
     }
   });

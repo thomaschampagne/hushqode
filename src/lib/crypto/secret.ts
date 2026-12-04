@@ -1,7 +1,9 @@
 import { base64UrlEncode } from "../format";
 import {
   AAD,
+  ENCRYPTED_HEADER_BYTES,
   ENCRYPTED_PREFIX,
+  EXPIRY_BYTES,
   IV_BYTES,
   PayloadError,
   SALT_BYTES,
@@ -28,6 +30,16 @@ function bufferSource(bytes: Uint8Array): BufferSource {
   return bytes as unknown as BufferSource;
 }
 
+function expiryBytes(expiresAt: number): Uint8Array {
+  const bytes = new Uint8Array(EXPIRY_BYTES);
+  new DataView(bytes.buffer).setBigUint64(0, BigInt(expiresAt));
+  return bytes;
+}
+
+function additionalData(expiresAt: number): Uint8Array {
+  return new Uint8Array([...encoder.encode(AAD), ...expiryBytes(expiresAt)]);
+}
+
 async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
   const material = await cryptoApi().importKey("raw", encoder.encode(passphrase), "PBKDF2", false, [
     "deriveKey",
@@ -41,9 +53,14 @@ async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKe
   );
 }
 
-export async function encryptSecret(secret: string, passphrase: string): Promise<string> {
+export async function encryptSecret(
+  secret: string,
+  passphrase: string,
+  expiresAt = 0,
+): Promise<string> {
   assertSecret(secret);
   assertPassphrase(passphrase);
+  assertExpiry(expiresAt);
 
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
@@ -52,7 +69,7 @@ export async function encryptSecret(secret: string, passphrase: string): Promise
     {
       name: "AES-GCM",
       iv: bufferSource(iv),
-      additionalData: encoder.encode(AAD),
+      additionalData: bufferSource(additionalData(expiresAt)),
       tagLength: 128,
     },
     key,
@@ -60,19 +77,28 @@ export async function encryptSecret(secret: string, passphrase: string): Promise
   );
 
   const ciphertext = new Uint8Array(encrypted);
-  const combined = new Uint8Array(salt.byteLength + iv.byteLength + ciphertext.byteLength);
+  const expiry = expiryBytes(expiresAt);
+  const combined = new Uint8Array(ENCRYPTED_HEADER_BYTES + ciphertext.byteLength);
   combined.set(salt, 0);
-  combined.set(iv, salt.byteLength);
-  combined.set(ciphertext, salt.byteLength + iv.byteLength);
+  combined.set(iv, SALT_BYTES);
+  combined.set(expiry, SALT_BYTES + IV_BYTES);
+  combined.set(ciphertext, ENCRYPTED_HEADER_BYTES);
   const payload = ENCRYPTED_PREFIX + base64UrlEncode(combined);
   wipeBytes(combined);
   return payload;
 }
 
-export async function decryptSecret(text: string, passphrase: string): Promise<string> {
+export async function decryptSecret(
+  text: string,
+  passphrase: string,
+  now = Date.now(),
+): Promise<string> {
   const parsed = parseTransferPayload(text);
   if (parsed.kind !== "encrypted") {
     throw new PayloadError("This code is not passphrase protected.");
+  }
+  if (parsed.expiresAt !== 0 && now >= parsed.expiresAt * 1000) {
+    throw new PayloadError("This code has expired. Ask the sender for a new one.");
   }
 
   try {
@@ -81,7 +107,7 @@ export async function decryptSecret(text: string, passphrase: string): Promise<s
       {
         name: "AES-GCM",
         iv: bufferSource(parsed.iv),
-        additionalData: encoder.encode(AAD),
+        additionalData: bufferSource(additionalData(parsed.expiresAt)),
         tagLength: 128,
       },
       key,
@@ -96,3 +122,10 @@ export async function decryptSecret(text: string, passphrase: string): Promise<s
     wipeBytes(parsed.ciphertext);
   }
 }
+
+function assertExpiry(expiresAt: number): void {
+  if (!Number.isSafeInteger(expiresAt) || expiresAt < 0) {
+    throw new PayloadError("Expiry must be a whole number of seconds.");
+  }
+}
+
