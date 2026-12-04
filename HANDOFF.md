@@ -4,7 +4,7 @@
 
 - Branch: `dev`. Local only. No git remote configured, so nothing is pushed and no real release has run.
 - App is feature complete per `docs/SPEC.md` for the generator, send, receive, camera, crypto, PWA shell, CI, and container config.
-- `bun run check` passes: lint, typecheck, 52 tests, production build with service worker precache.
+- `bun run check` passes: lint, typecheck, 66 tests, production build with service worker precache.
 - Not verified: CI on GitHub, Docker build, Trivy scan, semantic-release run, real camera, offline mode in a browser, multi-width visual layout.
 
 ## Checks run (2026-12-04)
@@ -32,6 +32,8 @@
 - **Solid 2**: `createEffect(compute, apply)` always takes both arguments. Use `onSettled` (returns cleanup). No `onMount`.
 - **`zxing-wasm` exports** do not expose the wasm file. `vite.config.ts` has a small plugin `hushqode-inline-wasm` that inlines `virtual:zxing-reader-wasm` as a base64 data URL. The decoder imports it lazily so Bun tests skip it. Keeps CSP strict (no fetch).
 - **CSP**: production meta in `src/Document.tsx`, same policy in `nginx/default.conf`. `'wasm-unsafe-eval'` only.
+- **Expiry format change**: encrypted envelopes now carry an 8-byte `expiresAt` field after the IV (0 = never), and it is included in the AES-GCM AAD. Old `HQ1E` codes produced before this change are not decodable. Nothing has been released yet, so no migration. Decided with user: expiry for encrypted codes only, since a plain code is readable and any expiry on it would be bypassable.
+- **Expiry limit**: the receiver checks the time on its own device clock. This is a policy check, not a cryptographic time lock. A receiver who sets their clock back can still read the code. Documented in SPEC.
 - **Bun test**: use `bun run test`. Plain `bun test` lacks browser conditions and fails Solid client APIs.
 - **Icons**: `public/icons/icon-192.png` and `icon-512.png` are generated locally with a simple glyph. Replace with designed icons later.
 

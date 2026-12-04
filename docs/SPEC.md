@@ -48,6 +48,7 @@ QR encoder and decoder sit behind small adapter interfaces in `src/lib/qr/` so l
 
 - Input: secret (masked by default, reveal toggle). Max **512 bytes UTF-8** (practical limit for reliable webcam scanning). Show remaining bytes.
 - Optional passphrase (min 8 characters) enables AES-GCM encryption.
+- Optional expiry (encrypted codes only): a number and unit (seconds, minutes, hours, days, max 365 days). After expiry the receiver refuses to decrypt. Expiry is checked against the receiving device's clock, so it is a policy check, not a guarantee against a receiver who changes their clock.
 - Renders a QR. Auto-hides and wipes after a timeout (default 60 s, configurable) and on `visibilitychange` to hidden.
 
 **Receive**
@@ -73,9 +74,10 @@ Responsive at 375, 768, 1280+ px, portrait and landscape. High contrast tokens, 
 Text string, then QR. Prefix identifies type and version.
 
 - Plain: `HQ1P.` + base64url(UTF-8 secret)
-- Encrypted: `HQ1E.` + base64url(`salt(16) | iv(12) | ciphertext+tag`)
+- Encrypted: `HQ1E.` + base64url(`salt(16) | iv(12) | expiresAt(8) | ciphertext+tag`)
+- `expiresAt` is a big-endian uint64 Unix time in seconds. `0` means the code never expires.
 
-Crypto: PBKDF2-HMAC-SHA-256, **600000** iterations, 16-byte random salt, derive AES-GCM 256 key, 12-byte random IV, fresh salt and IV per payload, additional authenticated data = ASCII `HQ1E`. Wrong passphrase or tampering yields one generic error (no oracle detail).
+Crypto: PBKDF2-HMAC-SHA-256, **600000** iterations, 16-byte random salt, derive AES-GCM 256 key, 12-byte random IV, fresh salt and IV per payload, additional authenticated data = ASCII `HQ1E` followed by the 8-byte `expiresAt` field. Changing the expiry breaks authentication, so it cannot be extended. Wrong passphrase or tampering yields one generic error (no oracle detail).
 
 Decoder validation: prefix match, max length, valid base64url, minimum byte length, then decrypt. Reject anything else. Never `eval`, `new Function`, or `innerHTML` with user data.
 
