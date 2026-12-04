@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { For, createMemo, createSignal } from "solid-js";
+import { For, Show, createMemo, createSignal } from "solid-js";
 import { utf8ByteLength } from "../lib/format";
 import { encodeQr } from "../lib/qr/encoder";
 import { QrCapacityError, type ErrorCorrectionLevel, type QrMatrix } from "../lib/qr/types";
@@ -139,6 +139,9 @@ export function GeneratorView(): JSX.Element {
             label="Generated QR code"
             fileName="hushqode-qr.png"
           />
+          <Show when={!qr().matrix && !qr().error}>
+            <p class="placeholder">Your QR code will appear here.</p>
+          </Show>
         </div>
       </div>
     </section>
