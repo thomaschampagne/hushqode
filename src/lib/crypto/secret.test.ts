@@ -32,7 +32,8 @@ describe("encrypted transfer payloads", () => {
     const payload = await encryptSecret("secret", "passphrase");
     const prefix = "HQ1E.";
     const raw = payload.slice(prefix.length);
-    const flipped = raw.slice(0, -1) + (raw.endsWith("A") ? "B" : "A");
+    const middle = Math.floor(raw.length / 2);
+    const flipped = raw.slice(0, middle) + (raw[middle] === "A" ? "B" : "A") + raw.slice(middle + 1);
     const tampered = await decryptSecret(prefix + flipped, "passphrase").catch(
       (error: unknown) => error,
     );
