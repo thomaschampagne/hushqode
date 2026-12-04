@@ -1,7 +1,7 @@
 {
   "name": "Hushqode",
   "short_name": "Hushqode",
-  "description": "Offline QR generator and local secret transfer.",
+  "description": "Offline QR secret transfer.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

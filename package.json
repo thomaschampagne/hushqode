@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "Offline QR generator and local secret transfer PWA.",
+  "description": "Offline QR secret transfer PWA.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

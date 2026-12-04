@@ -18,30 +18,30 @@ export default function App(): JSX.Element {
     <div class="app">
       <header class="app__header">
         <h1 class="app__title">Hushqode</h1>
-        <p class="app__tagline">Offline QR generator and local secret transfer.</p>
+        <p class="app__tagline">Offline QR secret transfer.</p>
       </header>
 
-      <Tabs defaultValue="generate" class="tabs">
+      <Tabs defaultValue="send" class="tabs">
         <Tabs.List class="tabs__list" aria-label="Modes">
-          <Tabs.Trigger class="tabs__trigger" value="generate">
-            Generate
-          </Tabs.Trigger>
           <Tabs.Trigger class="tabs__trigger" value="send">
             Send
           </Tabs.Trigger>
           <Tabs.Trigger class="tabs__trigger" value="receive">
             Receive
           </Tabs.Trigger>
+          <Tabs.Trigger class="tabs__trigger" value="generate">
+            Generate
+          </Tabs.Trigger>
         </Tabs.List>
 
-        <Tabs.Content class="tabs__content" value="generate">
-          <GeneratorView />
-        </Tabs.Content>
         <Tabs.Content class="tabs__content" value="send">
           <SendView />
         </Tabs.Content>
         <Tabs.Content class="tabs__content" value="receive">
           <ReceiveView />
+        </Tabs.Content>
+        <Tabs.Content class="tabs__content" value="generate">
+          <GeneratorView />
         </Tabs.Content>
       </Tabs>
 

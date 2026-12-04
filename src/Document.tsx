@@ -22,7 +22,7 @@ export default function Document(props: {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#0b0d12" />
         <meta name="color-scheme" content="dark light" />
-        <meta name="description" content="Offline QR generator and local secret transfer." />
+        <meta name="description" content="Offline QR secret transfer." />
         {import.meta.env.PROD ? <meta http-equiv="content-security-policy" content={CSP} /> : null}
         <link rel="manifest" href={`${import.meta.env.BASE_URL}manifest.webmanifest`} />
         <link rel="icon" type="image/svg+xml" href={`${import.meta.env.BASE_URL}favicon.svg`} />
