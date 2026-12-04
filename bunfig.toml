@@ -1,0 +1,3 @@
+[test]
+preload = ["./tests/solid-preload.ts"]
+coverage = false
