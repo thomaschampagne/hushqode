@@ -9,6 +9,7 @@ import {
 } from "../lib/crypto/payload";
 import { encryptSecret } from "../lib/crypto/secret";
 import { utf8ByteLength } from "../lib/format";
+import { expiryAt, EXPIRY_UNITS, type ExpiryUnit } from "../lib/expiry";
 import { encodeQr } from "../lib/qr/encoder";
 import type { ErrorCorrectionLevel, QrMatrix } from "../lib/qr/types";
 import { QrCanvas } from "./QrCanvas";
@@ -28,6 +29,9 @@ export function SendView(): JSX.Element {
   const [passphrase, setPassphrase] = createSignal("");
   const [reveal, setReveal] = createSignal(false);
   const [timeoutSeconds, setTimeoutSeconds] = createSignal<number>(DEFAULT_TIMEOUT);
+  const [expiryOn, setExpiryOn] = createSignal(false);
+  const [expiryAmount, setExpiryAmount] = createSignal("1");
+  const [expiryUnit, setExpiryUnit] = createSignal<ExpiryUnit>("hours");
   const [payload, setPayload] = createSignal<PayloadState>({ kind: "none" });
   const [error, setError] = createSignal<string | null>(null);
   const [busy, setBusy] = createSignal(false);
@@ -37,6 +41,22 @@ export function SendView(): JSX.Element {
   let wipeTimer: ReturnType<typeof setTimeout> | undefined;
 
   const remaining = createMemo(() => MAX_SECRET_BYTES - utf8ByteLength(secret()));
+
+  const expiryActive = createMemo(() => expiryOn() && passphrase().length > 0);
+
+  const expiry = createMemo<{ at: number; error: string | null }>(() => {
+    if (!expiryActive()) {
+      return { at: 0, error: null };
+    }
+    try {
+      return { at: expiryAt(Number(expiryAmount()), expiryUnit(), Date.now()), error: null };
+    } catch (failure) {
+      return {
+        at: 0,
+        error: failure instanceof PayloadError ? failure.message : "This expiry is not valid.",
+      };
+    }
+  });
 
   const passphraseError = createMemo(() => {
     const value = passphrase();
@@ -74,7 +94,7 @@ export function SendView(): JSX.Element {
   };
 
   createEffect(
-    () => ({ secret: secret(), passphrase: passphrase() }),
+    () => ({ secret: secret(), passphrase: passphrase(), expiry: expiry() }),
     (state) => {
       const token = ++generation;
       setPayload({ kind: "none" });
@@ -106,9 +126,14 @@ export function SendView(): JSX.Element {
         return;
       }
 
+      if (state.expiry.error) {
+        setError(state.expiry.error);
+        return;
+      }
+
       setBusy(true);
       const timer = setTimeout(() => {
-        void encryptSecret(state.secret, state.passphrase)
+        void encryptSecret(state.secret, state.passphrase, state.expiry.at)
           .then((text) => {
             if (token === generation) {
               setPayload({ kind: "encrypted", text });
@@ -212,6 +237,56 @@ export function SendView(): JSX.Element {
             </p>
           </div>
 
+          <div class="field">
+            <label class="check" for="send-expiry">
+              <input
+                id="send-expiry"
+                type="checkbox"
+                checked={expiryOn()}
+                disabled={passphrase().length === 0}
+                onChange={(event) => setExpiryOn(event.currentTarget.checked)}
+              />
+              <span>Expire this code</span>
+            </label>
+            <Show when={expiryActive()}>
+              <div class="expiry-row">
+                <label class="field">
+                  <span class="field__label">Valid for</span>
+                  <input
+                    id="send-expiry-amount"
+                    class="input"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    step="1"
+                    value={expiryAmount()}
+                    onInput={(event) => setExpiryAmount(event.currentTarget.value)}
+                  />
+                </label>
+                <label class="field">
+                  <span class="field__label">Unit</span>
+                  <select
+                    id="send-expiry-unit"
+                    class="input"
+                    value={expiryUnit()}
+                    onChange={(event) =>
+                      setExpiryUnit(event.currentTarget.value as ExpiryUnit)
+                    }
+                  >
+                    <For each={Object.keys(EXPIRY_UNITS) as ExpiryUnit[]}>
+                      {(unit) => <option value={unit}>{unit}</option>}
+                    </For>
+                  </select>
+                </label>
+              </div>
+            </Show>
+            <p class="meta">
+              {passphrase().length === 0
+                ? "Expiry needs a passphrase."
+                : "After this time the receiver cannot decrypt the code. Time is checked on the receiving device."}
+            </p>
+          </div>
+
           <label class="field">
             <span class="field__label">Auto-hide after</span>
             <select
@@ -252,6 +327,11 @@ export function SendView(): JSX.Element {
                 {payload().kind === "encrypted" ? "Encrypted" : "Plain"}
               </span>
               <span class="meta">Clears after {timeoutSeconds()} seconds or when this tab hides.</span>
+              <Show when={payload().kind === "encrypted" && expiry().at > 0}>
+                <span class="meta">
+                  Expires {new Date(expiry().at * 1000).toLocaleString()}.
+                </span>
+              </Show>
             </p>
           </Show>
           <QrCanvas

@@ -86,6 +86,33 @@ describe("SendView", () => {
     root.remove();
   });
 
+  test("offers expiry only once a passphrase is set", () => {
+    const { root, dispose } = mount();
+    flush();
+    const toggle = root.querySelector("#send-expiry");
+    expect(toggle).not.toBeNull();
+    expect((toggle as HTMLInputElement).disabled).toBe(true);
+
+    setInput(root, "send-passphrase", "long-enough");
+    expect((root.querySelector("#send-expiry") as HTMLInputElement).disabled).toBe(false);
+    dispose();
+    root.remove();
+  });
+
+  test("validates the expiry amount", () => {
+    const { root, dispose } = mount();
+    setInput(root, "send-secret", "hello");
+    setInput(root, "send-passphrase", "long-enough");
+    const toggle = root.querySelector("#send-expiry") as HTMLInputElement;
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event("change", { bubbles: true }));
+    flush();
+    setInput(root, "send-expiry-amount", "0");
+    expect(root.textContent).toContain("at least 1");
+    dispose();
+    root.remove();
+  });
+
   test("reveals the secret on request and clears everything", () => {
     const { root, dispose } = mount();
     setInput(root, "send-secret", "hello");

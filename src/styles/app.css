@@ -493,3 +493,32 @@ code,
   display: grid;
   gap: var(--space-3);
 }
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+}
+
+.check input:disabled + span {
+  color: var(--text-muted);
+}
+
+.expiry-row {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 480px) {
+  .expiry-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
