@@ -131,6 +131,10 @@ code,
   gap: var(--space-1);
 }
 
+.view__intro h2 {
+  font-size: 1.3rem;
+}
+
 .workspace {
   display: grid;
   gap: var(--space-5);
@@ -149,6 +153,15 @@ code,
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (max-width: 479px) {
+  .panel,
+  .received {
+    padding: var(--space-4);
+  }
 }
 
 .controls {
