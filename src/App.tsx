@@ -1,13 +1,19 @@
 import type { JSX } from "@solidjs/web";
 import { Tabs } from "@kobalte/core/tabs";
+import { onSettled } from "solid-js";
 import { GeneratorView } from "./components/GeneratorView";
 import { ReceiveView } from "./components/ReceiveView";
 import { SendView } from "./components/SendView";
+import { registerServiceWorker } from "./lib/pwa/register";
 import { APP_BUILD_DATE, APP_COMMIT, APP_VERSION } from "./lib/version";
 import "./styles/tokens.css";
 import "./styles/app.css";
 
 export default function App(): JSX.Element {
+  onSettled(() => {
+    registerServiceWorker();
+  });
+
   return (
     <div class="app">
       <header class="app__header">
