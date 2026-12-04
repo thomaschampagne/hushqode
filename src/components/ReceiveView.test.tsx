@@ -94,6 +94,26 @@ describe("ReceivedPayload", () => {
     root.remove();
   });
 
+  test("refuses an expired encrypted code and shows the expiry", async () => {
+    const expiresAt = Math.floor(Date.now() / 1000) - 10;
+    const payload = await encryptSecret("top secret", "passphrase", expiresAt);
+    const { root, dispose } = mount(payload);
+    flush();
+    expect(root.textContent).toContain("Expired");
+
+    setInput(root, "receive-passphrase", "passphrase");
+    const decrypt = [...root.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === "Decrypt",
+    );
+    decrypt?.click();
+    await wait(700);
+    flush();
+    expect(root.textContent).toContain("has expired");
+    expect(root.textContent).not.toContain("top secret");
+    dispose();
+    root.remove();
+  });
+
   test("shows non-Hushqode scans as plain text with copy", () => {
     const text = "https://example.com/not-a-secret";
     const { root, dispose } = mount(text);

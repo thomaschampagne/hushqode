@@ -3,6 +3,7 @@ import { Show, createEffect, createMemo, createSignal, onSettled } from "solid-j
 import { copyText } from "../lib/clipboard";
 import {
   ENCRYPTED_PREFIX,
+  PayloadError,
   PLAIN_PREFIX,
   type ParsedPayload,
   parseTransferPayload,
@@ -48,6 +49,13 @@ export function ReceivedPayload(props: ReceivedPayloadProps): JSX.Element {
   const encrypted = createMemo(() => {
     const state = parsed();
     return state.kind === "payload" && state.payload.kind === "encrypted";
+  });
+
+  const expiresAt = createMemo(() => {
+    const state = parsed();
+    return state.kind === "payload" && state.payload.kind === "encrypted"
+      ? state.payload.expiresAt
+      : 0;
   });
 
   const secret = createMemo<string | null>(() => {
@@ -122,12 +130,16 @@ export function ReceivedPayload(props: ReceivedPayloadProps): JSX.Element {
         setDecrypted(next);
         setBusy(false);
       })
-      .catch(() => {
+      .catch((failure: unknown) => {
         if (disposed) {
           return;
         }
         setDecrypted(null);
-        setError("Unable to decrypt. Check the passphrase or scan the code again.");
+        setError(
+          failure instanceof PayloadError
+            ? failure.message
+            : "Unable to decrypt. Check the passphrase or scan the code again.",
+        );
         setBusy(false);
       });
   };
@@ -161,6 +173,13 @@ export function ReceivedPayload(props: ReceivedPayloadProps): JSX.Element {
           </Show>
           <Show when={encrypted()}>
             <span class="badge badge--encrypted">Encrypted secret</span>
+          </Show>
+          <Show when={expiresAt() > 0}>
+            <span class="meta">
+              {expiresAt() * 1000 <= Date.now()
+                ? `Expired ${new Date(expiresAt() * 1000).toLocaleString()}`
+                : `Expires ${new Date(expiresAt() * 1000).toLocaleString()}`}
+            </span>
           </Show>
           <Show when={parsed().kind === "invalid"}>
             <span class="badge badge--danger">Invalid Hushqode code</span>
