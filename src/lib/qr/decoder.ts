@@ -1,5 +1,4 @@
 import { prepareZXingModule, readBarcodes } from "zxing-wasm/reader";
-import wasmDataUrl from "zxing-wasm/reader/zxing_reader.wasm?inline";
 import { createQrDecoder } from "./decoder-core";
 
 function dataUrlToBytes(dataUrl: string): Uint8Array {
@@ -18,10 +17,12 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
 let ready: Promise<void> | null = null;
 
 export function warmQrDecoder(): Promise<void> {
-  ready ??= prepareZXingModule({
-    overrides: { wasmBinary: dataUrlToBytes(wasmDataUrl) },
-    fireImmediately: true,
-  }).then(() => undefined);
+  ready ??= import("virtual:zxing-reader-wasm").then(({ default: wasmDataUrl }) =>
+    prepareZXingModule({
+      overrides: { wasmBinary: dataUrlToBytes(wasmDataUrl) },
+      fireImmediately: true,
+    }).then(() => undefined),
+  );
   return ready;
 }
 
