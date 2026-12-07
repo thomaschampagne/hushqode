@@ -38,7 +38,7 @@ export function SendView(): JSX.Element {
   const [notice, setNotice] = createSignal("");
 
   let generation = 0;
-  let wipeTimer: ReturnType<typeof setTimeout> | undefined;
+  const [timeLeft, setLeftTime] = createSignal<number>(0);
 
   const remaining = createMemo(() => MAX_SECRET_BYTES - utf8ByteLength(secret()));
 
@@ -79,11 +79,6 @@ export function SendView(): JSX.Element {
   });
 
   const wipe = (message = ""): void => {
-    generation += 1;
-    if (wipeTimer) {
-      clearTimeout(wipeTimer);
-      wipeTimer = undefined;
-    }
     setSecret("");
     setPassphrase("");
     setReveal(false);
@@ -153,24 +148,28 @@ export function SendView(): JSX.Element {
   );
 
   createEffect(
-    () => ({ state: payload(), seconds: timeoutSeconds() }),
-    ({ state, seconds }) => {
-      if (wipeTimer) {
-        clearTimeout(wipeTimer);
-        wipeTimer = undefined;
-      }
+    () => ({ state: payload(), timeout: timeoutSeconds() }),
+    ({ state, timeout }) => {
       if (state.kind === "none") {
+        setLeftTime(0);
         return;
       }
-      wipeTimer = setTimeout(() => {
-        wipe(`The code was cleared after ${seconds} seconds.`);
-      }, seconds * 1000);
+
+      setLeftTime(timeout);
+
+      const timer = setInterval(() => {
+        setLeftTime((prev) => {
+          if (prev <= 1) {
+            clearInterval(timer);
+            void wipe(`The code was cleared after ${timeout} seconds.`);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
 
       return () => {
-        if (wipeTimer) {
-          clearTimeout(wipeTimer);
-          wipeTimer = undefined;
-        }
+        clearInterval(timer);
       };
     },
   );
@@ -326,7 +325,7 @@ export function SendView(): JSX.Element {
               >
                 {payload().kind === "encrypted" ? "Encrypted" : "Plain"}
               </span>
-              <span class="meta">Clears after {timeoutSeconds()} seconds or when this tab hides.</span>
+              <span class="meta">Clears after {timeLeft()} seconds or when this tab hides.</span>
               <Show when={payload().kind === "encrypted" && expiry().at > 0}>
                 <span class="meta">
                   Expires {new Date(expiry().at * 1000).toLocaleString()}.
